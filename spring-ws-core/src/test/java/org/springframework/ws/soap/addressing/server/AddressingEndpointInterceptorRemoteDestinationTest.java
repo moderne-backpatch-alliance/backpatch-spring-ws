@@ -154,9 +154,10 @@ class AddressingEndpointInterceptorRemoteDestinationTest {
 			connectionMock.close();
 			replay(strategyMock, senderMock, connectionMock);
 
-			boolean result = interceptor.handleResponse(context, null);
+			assertThat(interceptor.handleResponse(context, null)).as("out-of-band reply to <%s>", address).isTrue();
+			assertThat(context.hasResponse()).as("reply to <%s> waits for the response chain", address).isTrue();
 
-			assertThat(result).as("out-of-band reply to <%s>", address).isFalse();
+			interceptor.afterCompletion(context, null, null);
 			assertThat(context.hasResponse()).as("reply to <%s> was handed to the sender", address).isFalse();
 			verify(strategyMock, senderMock, connectionMock);
 		}
