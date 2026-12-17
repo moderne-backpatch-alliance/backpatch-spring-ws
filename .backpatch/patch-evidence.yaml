@@ -1,6 +1,6 @@
 schema: osera-patch-evidence/0.1.0
 producer: moderne
-release: 4.0.17.1-backpatch-00007
+release: 4.0.17.1-backpatch-00008
 baseline: v4.0.17+backpatch.baseline
 fixes:
   - cve: CVE-2026-40998
@@ -22,7 +22,7 @@ fixes:
       - org.springframework.ws:spring-xml
       - org.springframework.ws:spring-ws-core
       - org.springframework.ws:spring-ws-security
-    note: Carried from 4.0.17.1-backpatch-00002; ported onto 4.0.17; fixed at 4.0.17.1-backpatch-00002 (backpatch-spring-ws@33301d0). `Wss4jSecurityInterceptor` now enforces the WS-I Basic Security Profile when it validates inbound messages, as WSS4J does by default (CVE-2026-40994). If your service accepts WS-Security headers from peers that break a BSP rule WSS4J checks, for example a `UsernameToken` whose `Password` element has no `Type` attribute, those requests now get a SOAP fault where 4.0.17 accepted them. Ask the peer to send conformant headers, or set `bspCompliant` to `false` on the interceptor (`setBspCompliant(false)`), which brings back the exposure the fix closes.
+    note: Carried from 4.0.17.1-backpatch-00002; ported onto 4.0.17; fixed at 4.0.17.1-backpatch-00002 (backpatch-spring-ws@33301d0). Affects you if `Wss4jSecurityInterceptor` validates WS-Security headers that other software writes. `Wss4jSecurityInterceptor` now enforces the WS-I Basic Security Profile when it validates inbound messages (CVE-2026-40994). A request whose headers break one of the profile's rules, for example a `UsernameToken` whose `Password` element has no `Type` attribute, now gets a SOAP fault. Ask the peer to send conformant headers, or set `bspCompliant` to `false` on the interceptor, which brings back the exposure the fix closes.
   - cve: CVE-2026-40995
     upstream_fix_url: https://github.com/spring-projects/spring-ws/commit/e5dc311359e14f5b25bcb33f20d43cc3513e9d10
     advisory_url: https://nvd.nist.gov/vuln/detail/CVE-2026-40995
@@ -42,7 +42,7 @@ fixes:
       - org.springframework.ws:spring-xml
       - org.springframework.ws:spring-ws-core
       - org.springframework.ws:spring-ws-security
-    note: Carried from 4.0.17.1-backpatch-00004; ported onto 4.0.17; fixed at 4.0.17.1-backpatch-00004 (backpatch-spring-ws@96c5a7c). `Wss4jSecurityInterceptor` now refuses inbound messages whose symmetric key is encrypted with RSA PKCS#1 v1.5 key transport, `http://www.w3.org/2001/04/xmlenc#rsa-1_5` (CVE-2026-40996). If your service decrypts requests from peers configured for that algorithm, those requests now get a SOAP fault where 4.0.17 decrypted them. Ask the peer to switch to RSA-OAEP, `http://www.w3.org/2001/04/xmlenc#rsa-oaep-mgf1p` (a Spring-WS client sets it with `securementEncryptionKeyTransportAlgorithm`), or set `allowRSA15KeyTransportAlgorithm` to `true` on the interceptor, which brings back the exposure the fix closes.
+    note: Carried from 4.0.17.1-backpatch-00004; ported onto 4.0.17; fixed at 4.0.17.1-backpatch-00004 (backpatch-spring-ws@96c5a7c). Affects you if peers send your `Wss4jSecurityInterceptor` messages whose key is encrypted with RSA PKCS#1 v1.5. `Wss4jSecurityInterceptor` now refuses inbound messages whose symmetric key is encrypted with RSA PKCS#1 v1.5 key transport, `http://www.w3.org/2001/04/xmlenc#rsa-1_5` (CVE-2026-40996). Requests from peers configured for that algorithm now get a SOAP fault where 4.0.17 decrypted them. Ask the peer to switch to RSA-OAEP, `http://www.w3.org/2001/04/xmlenc#rsa-oaep-mgf1p` (a Spring-WS client sets it with `securementEncryptionKeyTransportAlgorithm`), or set `allowRSA15KeyTransportAlgorithm` to `true` on the interceptor, which brings back the exposure the fix closes.
   - cve: CVE-2026-40997
     upstream_fix_url: https://github.com/spring-projects/spring-ws/commit/5051fae1a836c4d7fa12dedebdca23494764e421
     advisory_url: https://nvd.nist.gov/vuln/detail/CVE-2026-40997
@@ -62,7 +62,7 @@ fixes:
       - org.springframework.ws:spring-xml
       - org.springframework.ws:spring-ws-core
       - org.springframework.ws:spring-ws-security
-    note: Carried from 4.0.17.1-backpatch-00006; ported onto 4.0.17; fixed at 4.0.17.1-backpatch-00006 (backpatch-spring-ws@3255347..8f99e99). WS-Addressing endpoints (`@Action` methods, `SimpleActionEndpointMapping` and other `AbstractAddressingEndpointMapping` subclasses) now screen the `wsa:ReplyTo` and `wsa:FaultTo` addresses a peer sends, and run their interceptors by `Ordered` order (CVE-2026-40999). If a request names a non-anonymous reply address that none of the mapping's `messageSenders` supports (a mapping has none unless you configure them), or an `http` or `https` address whose host is `localhost` or a loopback, link-local, wildcard or private IPv4 literal such as `10.0.0.1`, the peer now gets an invalid addressing header fault where 4.0.17 replied. After the pre-interceptors, interceptors now run as WS-Security (-200), addressing (0), smart interceptors such as `PayloadRootSmartSoapEndpointInterceptor` (100), then unordered ones, so an interceptor added in `WsConfigurer.addInterceptors` runs after the smart ones where 4.0.17 ran it before them. Configure `messageSenders` for the reply schemes you serve, start with `-Dspring-ws.addressing.allow-site-local-ipv4=true` to admit private IPv4 addresses (this brings back part of the exposure the fix closes), and implement `Ordered` on an interceptor that must run earlier.
+    note: "Carried from 4.0.17.1-backpatch-00006; a superseded fix, ported onto 4.0.17 at 4.0.17.1-backpatch-00006 (backpatch-spring-ws@3255347..8f99e99). Affects you if you have WS-Addressing endpoints, such as `@Action` methods, and peers that ask for the reply at another address. These endpoints now check the `wsa:ReplyTo` and `wsa:FaultTo` addresses of a request before they reply (CVE-2026-40999). If a request names a reply address that none of the endpoint mapping's `messageSenders` supports (there are none by default), or an `http` or `https` address on `localhost` or a loopback or private IPv4 address such as `10.0.0.1`, the peer now gets an invalid addressing header fault instead of the reply. Configure `messageSenders` for the schemes you reply to, and have peers use a host name instead of a private address, or start with `-Dspring-ws.addressing.allow-site-local-ipv4=true`, which brings back part of the exposure the fix closes. Separately, the interceptors of these endpoints now run in `Ordered` order. A `Wss4jSecurityInterceptor` added in `WsConfigurer.addInterceptors` or `<sws:interceptors>` now runs before WS-Addressing, so a reply sent to another address through `messageSenders` is no longer signed or encrypted, without an error. To secure those replies again, subclass it and return a positive value from `getOrder()`. That brings back part of the exposure the fix closes: a request that fails the security check can again make the server send a fault to an address the request names."
   - cve: CVE-2026-41000
     upstream_fix_url: https://github.com/spring-projects/spring-ws/commit/bf3d30a909cdbccde5b22ea5fa55ffb45112519b
     advisory_url: https://nvd.nist.gov/vuln/detail/CVE-2026-41000
@@ -72,12 +72,22 @@ fixes:
       - org.springframework.ws:spring-xml
       - org.springframework.ws:spring-ws-core
       - org.springframework.ws:spring-ws-security
-    note: New in this release; ported onto 4.0.17; fixed at 4.0.17.1-backpatch-00007 (backpatch-spring-ws@0d093eb).
+    note: Carried from 4.0.17.1-backpatch-00007; ported onto 4.0.17; fixed at 4.0.17.1-backpatch-00007 (backpatch-spring-ws@0d093eb).
+  - cve: CVE-2026-40999
+    upstream_fix_url: https://github.com/spring-projects/spring-ws/commit/ff429c2d09e9dc2451b6f20413277d34f11aa33b
+    advisory_url: https://nvd.nist.gov/vuln/detail/CVE-2026-40999
+    patch_commit_url: https://github.com/moderne-backpatch-alliance/backpatch-spring-ws/commit/1403b08
+    basis: adapted
+    artifacts:
+      - org.springframework.ws:spring-xml
+      - org.springframework.ws:spring-ws-core
+      - org.springframework.ws:spring-ws-security
+    note: New in this release; ported onto 4.0.17; fixed at 4.0.17.1-backpatch-00008 (backpatch-spring-ws@1403b08). Affects you if you have WS-Addressing endpoints, such as `@Action` methods, and peers that ask for the reply at another address, or interceptors that depend on the order in which they run on these endpoints. These endpoints now check the `wsa:ReplyTo` and `wsa:FaultTo` addresses of a request before they reply (CVE-2026-40999). If a request names a reply address that none of the endpoint mapping's `messageSenders` supports (there are none by default), or an `http` or `https` address on `localhost` or a loopback or private IPv4 address such as `10.0.0.1`, the peer now gets an invalid addressing header fault. Configure `messageSenders` for the schemes you reply to, and have peers use a host name instead of a private address, or start with `-Dspring-ws.addressing.allow-site-local-ipv4=true`, which brings back part of the exposure the fix closes. The interceptors of these endpoints now run in `Ordered` order, so one added in `WsConfigurer.addInterceptors` runs after smart interceptors such as `PayloadRootSmartSoapEndpointInterceptor`, where it used to run before them. Implement `Ordered` on an interceptor that has to run earlier. A reply to another address is now sent after every interceptor has handled it, so an interceptor that changes the response changes that reply too.
 tests:
-  commit: 0d093ebf91517b66ba6d86df8be4c6ee8ec065a2
+  commit: 1403b0848e6d9bfe31d9d920d98948db2aeb7706
   command: gradlew :spring-xml:test :spring-ws-core:test :spring-ws-security:test --continue (JDK 17)
   runtime: openjdk version 17.0.16 2025-07-15 LTS, Gradle wrapper
-  report: spring-ws-core-4.0.17.1-backpatch-00007-tests.zip
-  report_sha256: 5b7994c486f0fe8ffdc95b0db61870b786375091454f9e74f36d2341c963a426
+  report: spring-ws-core-4.0.17.1-backpatch-00008-tests.zip
+  report_sha256: 9f8b6e712aa9490b1a6b58ed99f41c87a703a3d43d76d5cd33eec2f9d2231ef9
   result: pass
-  note: 1018 tests at the patch commit, 0 of them skipped by the suite, 0 failed, 0 errors.
+  note: 1023 tests at the patch commit, 0 of them skipped by the suite, 0 failed, 0 errors.
